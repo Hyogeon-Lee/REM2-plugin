@@ -51,7 +51,7 @@ REM2-plugin/
       SKILL.md                     ← 이미지 중심 선행 연구 DB 규약 (트랙·대표 그림·캔버스)
       scripts/                     ← build_db.py 생성기 + selftest.py
       assets/template/             ← 새 vault 시작 파일 (JSON, 00_Guide.md, .obsidian/)
-      references/                  ← JSON 스키마, 그림 후보 점수·수동 크롭
+      references/                  ← JSON 스키마, 그림 후보 점수·수동 크롭, vault별 조정(tailoring)
   README.md / README_EN.md
 ```
 

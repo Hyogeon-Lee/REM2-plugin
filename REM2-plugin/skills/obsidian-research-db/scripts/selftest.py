@@ -124,6 +124,17 @@ def main():
         assert after[ga["id"]]["height"] > ga["height"]
         assert [(after[n["id"]]["x"], after[n["id"]]["y"]) for n in beside] == [(n["x"], n["y"]) for n in beside]
 
+        # a PDF that cannot be opened is reported with a non-zero exit, after every note is written
+        data["papers"].append(paper("P009", ["B"], "2029_ICRA_Broken.pdf"))
+        (vault / "pdf" / "2029_ICRA_Broken.pdf").write_bytes(b"not a pdf")
+        cfg.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        out = run(vault, ok=False)
+        assert "notes 9, covers 7" in out and "2029_ICRA_Broken.pdf: " in out, out
+        assert "수동 크롭 필요" not in out, out  # listed once, as unreadable, not as needing a crop
+        assert "cover" not in front(vault / "detail" / "DB_2029_ICRA_Broken.md")
+        (vault / "pdf" / "2029_ICRA_Broken.pdf").unlink()
+        assert "notes 9, covers 7" in run(vault)
+
         # bad input stops before writing anything
         data["papers"][2]["tracks"] = ["Z"]
         cfg.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

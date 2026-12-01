@@ -51,7 +51,7 @@ REM2-plugin/
       SKILL.md                     ← image-first research DB conventions (tracks, covers, canvas)
       scripts/                     ← build_db.py generator + selftest.py
       assets/template/             ← new-vault starter files (JSON, 00_Guide.md, .obsidian/)
-      references/                  ← JSON schema, figure scoring and manual crops
+      references/                  ← JSON schema, figure scoring and manual crops, per-vault tailoring
   README.md / README_EN.md
 ```
 

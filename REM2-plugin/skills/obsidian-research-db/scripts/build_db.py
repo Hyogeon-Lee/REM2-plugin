@@ -278,12 +278,16 @@ def main():
     by_id = {p.get("id"): p for p in papers}
     check(tracks, papers, by_id)
 
-    with_cover, manual = [], []
+    with_cover, manual, broken = [], [], {}
     for p in papers:
         name, pdf = db_name(p), PDFS / p["filename"]
         has_pdf = pdf.exists()
         cands = candidates(name)
-        if has_pdf and not cands and extract_candidates(pdf, name):
+        if has_pdf and not cands:
+            try:
+                extract_candidates(pdf, name)
+            except Exception as e:  # damaged or encrypted PDF: report it at the end, keep building the rest
+                broken[p["filename"]] = f"{type(e).__name__}: {e}"
             cands = candidates(name)
 
         path = ROOT / note_rel(p)
@@ -297,7 +301,7 @@ def main():
         if cover:
             make_cover(picks, IMG / cover)
             with_cover.append(p)
-        elif has_pdf:
+        elif has_pdf and p["filename"] not in broken:
             manual.append(p["filename"])
 
         new = {"title": p["title"], "aliases": [p["title"]], "authors": p.get("authors", ""), "year": p["year"],
@@ -321,6 +325,9 @@ def main():
     print(f"Windows path budget: keep the vault folder path <= {258 - longest} chars (longest inner path {longest})")
     if manual:
         print("PDF 있으나 대표 그림 없음 (후보 없음 또는 hw 비어 있음, 수동 크롭 필요):", *manual, sep="\n  ")
+    if broken:  # everything else is written; a non-zero exit marks the run as incomplete
+        sys.exit("열 수 없는 PDF (손상 또는 암호화, PDF를 교체한 뒤 다시 실행):\n  "
+                 + "\n  ".join(f"{name}: {why}" for name, why in broken.items()))
 
 
 if __name__ == "__main__":

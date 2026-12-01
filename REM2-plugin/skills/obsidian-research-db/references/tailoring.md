@@ -25,7 +25,7 @@ The Korean UI strings are in the vault copy of `build_db.py`:
 | `auto_block()` | `트랙`, the callout titles `넣은 이유 · 핵심 수치` and `그림 후보: …`, `이유`, `수치` |
 | `read_note()` | the memo heading `## 메모` of new notes |
 | `write_base()` | view names `그림 갤러리`, `트랙 <key>: …`, `전체 목록`, and the `names` display-name map |
-| `main()` | the `PDF 있으나 대표 그림 없음` line |
+| `main()` | the `PDF 있으나 대표 그림 없음` line and the `열 수 없는 PDF` line |
 
 The Base is written once, and its gallery filters compare `status` with the `HAS_PDF` text. Change `HAS_PDF` before the first run; after it, also change the filter strings in `00_Database.base`, or delete an uncustomised Base and re-run. The `status` values in the JSON (`대기`, `접근 불가`) are free text. Translate the vault's `00_Guide.md` as well when its readers need another language.
 
@@ -69,4 +69,4 @@ Copy the template without `.obsidian/` (the host vault's own settings apply), ch
 Ask once per DB and record the answer in the vault's `00_Guide.md`, so later sessions follow it without asking.
 
 - The user supplies every PDF (bundled default). Papers without one stay in the table view, with the reason in `status` and `status_note`.
-- When the user asks Claude to look for open-access copies: arXiv, the publisher's open-access version, or `best_oa_location.pdf_url` from OpenAlex (`https://api.openalex.org/works/doi:<doi>`). Save each in `pdf/` under its exact `filename`. Paywalled copies stay with the user, since publisher terms and institutional quotas apply to them.
+- When the user asks the agent to look for open-access copies: arXiv, the publisher's open-access version, or `best_oa_location.pdf_url` from OpenAlex (`https://api.openalex.org/works/doi:<doi>`). Save each in `pdf/` under its exact `filename`. Paywalled copies stay with the user, since publisher terms and institutional quotas apply to them.
