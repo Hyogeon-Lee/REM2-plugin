@@ -40,6 +40,7 @@ An ordered object: key → group label (a research claim in the default).
 | `key_numbers` | no | The numbers that matter for the DB's purpose (latency, rate, accuracy…) or "none" |
 | `numbers_source` | no | `abstract`, `full text`, `secondary source`, `none seen` |
 | `related` | no | Array of `id`s; each pair gets one canvas edge and a `related` property link |
+| `cites` | no | Written by `_citations/cite_links.py`, not by hand: the DB papers this paper lists in its reference list, as `{id, role, context, ref, how}` objects (`references/citations.md`). The script stops on an `id` that is not in the DB or a `role` other than `기반`, `비교`, `방법`, `배경` |
 | anything else | no | Kept for the record (`venue_full`, `pub_type`, `access`, `note`, `status_note`, …); not read |
 
 Fill `reason` and `key_numbers` from what was actually read. Mark the source honestly in `numbers_source`; a number taken from an abstract or a citing paper is weaker evidence than one from the full text.

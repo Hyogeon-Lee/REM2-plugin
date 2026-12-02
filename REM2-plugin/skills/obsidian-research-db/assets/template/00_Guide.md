@@ -27,6 +27,7 @@
 | `00_Database.base` | 카드 갤러리, 트랙별 뷰, 전체 목록 표 | 스크립트가 처음 한 번 만들고, 그 뒤로는 사람 |
 | `00_Map.canvas` | 트랙별 지도 | 스크립트가 새 카드와 연결선만 추가 |
 | `build_db.py` | 생성 스크립트 | |
+| `_citations/` | 인용 추출 스크립트, 모델 응답 원본(`out/`), 비용 기록(`ledger.jsonl`). [[#인용 관계]]를 쓰는 DB에만 있다. | 스크립트 + 사람 (`config.json`, `overrides.json`) |
 | `.obsidian/` | Obsidian 설정 (Bases, Canvas 코어 플러그인 켜짐) | Obsidian |
 
 ## 추가 절차
@@ -39,6 +40,7 @@
 6. 후보 중에 쓸 그림이 없으면 [[#수동 크롭]]을 한다.
 7. `hw`를 바꿨으면 스크립트를 다시 실행한다.
 8. `00_Database.base`와 `00_Map.canvas`에서 카드를 확인한다.
+9. `_citations/` 폴더가 있는 DB이면 [[#인용 관계 갱신]]의 명령을 실행한다.
 
 ## 항목 템플릿
 
@@ -83,6 +85,7 @@
 | `tier` | | [[#우선순위]] 참고 |
 | `reason`, `key_numbers`, `numbers_source` | | 넣은 이유, 핵심 수치, 수치 출처(`abstract`, `full text`, `secondary source`, `none seen`). 노트의 접힌 칸에 나온다. |
 | `related` | | 관련 논문 `id` 배열. [[#연결 관계]] 참고 |
+| `cites` | | 인용 추출 스크립트가 쓰는 목록이다. 직접 고치지 않는다. [[#인용 관계]] 참고 |
 | 그 밖의 키 | | 스크립트는 읽지 않는다. 기록용으로 자유롭게 둔다. |
 
 ## 파일명 규칙
@@ -127,6 +130,42 @@ JSON의 `filename`과 실제 PDF 이름이 한 글자라도 다르면 스크립�
 - 연결선은 두 논문 모두 커버가 있어 캔버스에 올라가 있을 때만 생긴다.
 - 연결선의 의미(같은 연구실, 후속 연구, 같은 방법 등)는 캔버스에서 연결선을 선택해 라벨로 적는다. 스크립트는 이미 있는 연결선을 고치지 않으므로 라벨은 남는다.
 
+## 인용 관계
+
+인용 추출을 실행한 DB에만 해당한다. 논문 A의 참고문헌 목록에 DB 논문 B가 실려 있을 때만 A가 B를 인용한 것으로 기록한다.
+
+- 노트 위쪽의 `인용 관계` 상자에 이 논문이 참고문헌으로 인용한 DB 논문과 이 논문을 참고문헌으로 인용한 DB 논문이 나온다. 각 줄은 `역할 · 연도 · 제목 — 인용한 논문이 그 논문을 어떻게 썼는지`다. `참고문헌 원문 항목`을 펼치면 인용한 논문에 인쇄된 참고문헌 항목을 볼 수 있다.
+- 속성 `인용`과 `피인용`은 같은 관계의 링크 목록이다. 백링크 창과 그래프 뷰에 나온다. 그래프 뷰에서 `path:detail`로 거르면 인용망만 보인다.
+- 캔버스에는 인용 관계를 그리지 않는다. 선이 수백 개가 되면 지도를 읽을 수 없다.
+- `(다른 판본 인용)`은 같은 연구를 DB에 있는 것과 다른 판본(학회 논문, 학위논문, 특허)으로 인용했다는 뜻이다.
+
+| 역할 | 인용한 논문이 그 논문을 쓴 방식 |
+|---|---|
+| `기반` | 설계, 시스템, 원리를 이어받거나 확장했다. |
+| `비교` | 성능 비교 대상이나 대비되는 다른 방식으로 다뤘다. |
+| `방법` | 모델, 해석, 알고리즘, 측정 방법을 가져다 썼다. |
+| `배경` | 분야 소개나 사례 나열에서 언급했다. 본문에서 인용 위치를 찾지 못한 경우도 여기에 들어간다. |
+
+### 인용 관계 갱신
+
+논문을 추가하거나 삭제한 뒤 vault 최상위 폴더에서 실행한다.
+
+```powershell
+python _citations/cite_links.py run
+python build_db.py
+```
+
+- 모델 API를 호출하므로 비용이 든다. `_citations/config.json`의 `api_key_env`에 적힌 이름의 환경 변수에 API 키가 있어야 한다. 쓴 금액은 `_citations/ledger.jsonl`에 쌓이고, 합계가 `budget_usd`에 닿으면 더 호출하지 않는다.
+- 새 논문과, 본문에 새 논문의 제목이 나오는 기존 논문만 읽는다. 이미 읽은 논문은 다시 읽지 않는다.
+- JSON의 `cites`와 노트의 인용 관계는 실행할 때마다 다시 쓴다. 틀린 연결을 빼거나 빠진 연결을 넣으려면 `_citations/overrides.json`에 아래처럼 적고, `run` 대신 `python _citations/cite_links.py merge`를 실행한다. `merge`는 API를 호출하지 않는다.
+
+```json
+{"edges": [
+ {"from": "P010", "to": "P003", "action": "accept", "role": "기반", "context": "설명 한 문장", "ref": "[14] 참고문헌 항목"},
+ {"from": "P021", "to": "P008", "action": "reject"}
+]}
+```
+
 ## 우선순위
 
 | `tier` | 뜻 |
@@ -162,7 +201,7 @@ JSON의 `filename`과 실제 PDF 이름이 한 글자라도 다르면 스크립�
 
 | 부분 | 스크립트를 다시 실행하면 |
 |---|---|
-| 속성 `title`, `aliases`, `authors`, `year`, `venue`, `tracks`, `tier`, `status`, `doi`, `url`, `pdf`, `cover`, `related` | JSON 값으로 덮어쓴다. 고치려면 JSON에서 고친다. |
+| 속성 `title`, `aliases`, `authors`, `year`, `venue`, `tracks`, `tier`, `status`, `doi`, `url`, `pdf`, `cover`, `related`, `인용`, `피인용` | JSON 값으로 덮어쓴다. 고치려면 JSON에서 고친다. |
 | 그 밖의 속성 (`hw`, 직접 만든 속성) | 그대로 둔다. |
 | `<!-- auto:start -->`부터 `<!-- auto:end -->`까지 | 매번 새로 쓴다. 이 사이에는 아무것도 적지 않는다. |
 | `<!-- auto:end -->` 아래 (`## 메모` 등) | 그대로 둔다. |
@@ -190,6 +229,8 @@ JSON의 `filename`과 실제 PDF 이름이 한 글자라도 다르면 스크립�
 4. `pdf/`의 PDF
 5. `00_Map.canvas`의 카드
 
+`_citations/` 폴더가 있는 DB이면 그 다음에 `python _citations/cite_links.py merge`를 실행한다. 다른 논문의 `cites`에 남은 이 `id`를 빼 준다.
+
 ## 실행
 
 vault 최상위 폴더(이 문서가 있는 폴더)에서 실행한다.
@@ -209,6 +250,7 @@ python build_db.py
 | 증상 | 원인 | 조치 |
 |---|---|---|
 | `missing key`, `not in "tracks"`, `related id ... not found` | JSON 항목 오류 | 오류 목록의 `id` 항목을 [[#필드 규칙]]과 비교 |
+| `cites entry needs an existing id and a role` | 삭제한 논문의 `id`가 `cites`에 남았거나 `cites`를 직접 고쳤음 | `python _citations/cite_links.py merge` 실행 후 다시 실행 |
 | `json.decoder.JSONDecodeError` | 쉼표나 따옴표 오류 | 오류 메시지의 줄 번호 위치 확인 |
 | 노트 상태가 `대기`로 남음 | PDF 이름이 `filename`과 다름 | 파일명 맞추기 |
 | `열 수 없는 PDF` | PDF가 손상되었거나(받다가 끊김) 암호가 걸려 있음 | PDF를 다시 받아 같은 이름으로 교체한 뒤 다시 실행 |
@@ -217,4 +259,4 @@ python build_db.py
 
 ## AI 에이전트에게 맡길 때
 
-"`00_Guide.md` 규칙대로 이 논문 추가해 줘: DOI 또는 PDF 경로"처럼 요청하면, 이 문서의 절차대로 1~8단계를 진행한다.
+"`00_Guide.md` 규칙대로 이 논문 추가해 줘: DOI 또는 PDF 경로"처럼 요청하면, [[#추가 절차]]의 모든 단계를 진행한다.

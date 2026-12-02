@@ -10,6 +10,7 @@ Reads <vault>/00_candidates.json ({"tracks": {...}, "papers": [...]}) and the PD
   00_Database.base             card gallery + one view per track (created once, then yours to edit)
   00_Map.canvas                track map (created once; later runs only append new cards and edges)
 Re-run any time: text below the auto block and properties not listed in MANAGED are kept.
+A paper's optional `cites` list (written by _citations/cite_links.py) becomes the 인용/피인용 properties and a callout.
 To change a paper's figures, edit its `hw` property (candidate numbers), or save your own crop
 as img/DB_<PDF name>_c7.png and put 7 in `hw`, then re-run.
 """
@@ -34,7 +35,8 @@ N_CAND, DPI = 6, 120
 HAS_PDF = "다운로드 완료"  # status written to the note when the PDF is in pdf/
 REQUIRED = ["id", "title", "year", "venue_abbrev", "tracks", "status", "filename"]
 MANAGED = ["title", "aliases", "authors", "year", "venue", "tracks", "tier", "status", "doi", "url", "pdf", "cover",
-           "related"]
+           "related", "인용", "피인용"]
+ROLES = ("기반", "비교", "방법", "배경")  # how a citing paper uses a cited one; also the order of the note lists
 AUTO_START, AUTO_END = "<!-- auto:start -->", "<!-- auto:end -->"
 
 
@@ -102,7 +104,33 @@ def read_note(path):
     return fm, text.split(AUTO_END, 1)[1] if AUTO_END in text else "\n\n" + text
 
 
-def auto_block(p, has_pdf, cover, cands):
+def cite_block(p, by_id, cited_by):
+    """Callout with the DB papers this paper lists as references and the DB papers that list it, by role."""
+    out, into = p.get("cites", []), cited_by.get(p["id"], [])
+    if not out and not into:
+        return ""
+
+    def line(q, c):
+        variant = " (다른 판본 인용)" if c.get("variant") else ""
+        context = f" — {c['context']}" if c.get("context") else ""
+        return f"> - {c['role']} · [[{db_name(q)}|{q['year']} · {q['title']}]]{variant}{context}"
+
+    order = lambda qc: (ROLES.index(qc[1]["role"]), qc[0]["year"])
+    lines = [f"> [!abstract]+ 인용 관계 · 인용 {len(out)} · 피인용 {len(into)}"]
+    if out:
+        lines.append("> **이 논문이 참고문헌으로 인용한 DB 논문**")
+        lines += [line(q, c) for q, c in sorted(((by_id[c["id"]], c) for c in out), key=order)]
+    if into:
+        lines += [">", "> **이 논문을 참고문헌으로 인용한 DB 논문**"]
+        lines += [line(q, c) for q, c in sorted(into, key=order)]
+    # escape a leading "[": "- [6] ..." would render as a task checkbox
+    refs = [re.sub(r"^\[", r"\\[", " ".join(c["ref"].split())) for c in out if c.get("ref")]
+    if refs:
+        lines += ["", "> [!quote]- 참고문헌 원문 항목", *(f"> - {r}" for r in refs)]
+    return "\n".join(lines)
+
+
+def auto_block(p, has_pdf, cover, cands, cite_md=""):
     lines = [f"![[{cover}]]", ""] if cover else []
     links = []
     if p.get("doi") or p.get("landing_url"):
@@ -115,6 +143,8 @@ def auto_block(p, has_pdf, cover, cands):
         " · ".join([str(p["year"]), p["venue_abbrev"], "트랙 " + ", ".join(p["tracks"]), *tier, *links]),
         p.get("authors", ""),
     ]
+    if cite_md:
+        lines += ["", cite_md]
     if p.get("reason") or p.get("key_numbers"):
         lines += [
             "",
@@ -257,6 +287,9 @@ def check(tracks, papers, by_id):
         errors += [f"{who}: missing key '{k}'" for k in REQUIRED if k not in p]
         errors += [f"{who}: track '{t}' is not in \"tracks\"" for t in p.get("tracks", []) if t not in tracks]
         errors += [f"{who}: related id '{r}' not found" for r in p.get("related", []) if r not in by_id]
+        errors += [f"{who}: cites entry needs an existing id and a role from {'/'.join(ROLES)}: "
+                   + json.dumps(c, ensure_ascii=False)[:80] for c in p.get("cites", [])
+                   if not isinstance(c, dict) or c.get("id") not in by_id or c.get("role") not in ROLES]
         if "tracks" in p and not p["tracks"]:
             errors.append(f"{who}: tracks is empty")
     for key in ("id", "filename"):
@@ -277,6 +310,10 @@ def main():
     tracks, papers = data["tracks"], data["papers"]
     by_id = {p.get("id"): p for p in papers}
     check(tracks, papers, by_id)
+    cited_by = collections.defaultdict(list)  # cited id -> [(citing paper, its cites entry)]
+    for q in papers:
+        for c in q.get("cites", []):
+            cited_by[c["id"]].append((q, c))
 
     with_cover, manual, broken = [], [], {}
     for p in papers:
@@ -313,8 +350,12 @@ def main():
             new["cover"] = f"[[{cover}]]"
         if p.get("related"):
             new["related"] = [f"[[{db_name(by_id[r])}]]" for r in p["related"]]
+        if p.get("cites"):
+            new["인용"] = [f"[[{db_name(by_id[c['id']])}]]" for c in p["cites"]]
+        if cited_by.get(p["id"]):
+            new["피인용"] = [f"[[{db_name(q)}]]" for q, _ in cited_by[p["id"]]]
         front = yaml.safe_dump({**new, **fm}, allow_unicode=True, sort_keys=False, width=float("inf"))
-        body = auto_block(p, has_pdf, cover, cands)
+        body = auto_block(p, has_pdf, cover, cands, cite_block(p, by_id, cited_by))
         path.write_text(f"---\n{front}---\n{AUTO_START}\n{body}\n{AUTO_END}{user}", encoding="utf-8")
 
     if not BASE.exists():

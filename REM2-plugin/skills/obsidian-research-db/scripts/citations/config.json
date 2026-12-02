@@ -1,0 +1,8 @@
+{
+ "api_key_env": "ANTHROPIC_API_KEY",
+ "workspace_id": "",
+ "budget_usd": 0,
+ "domain": "",
+ "models": {"light": "claude-haiku-5-5", "strong": "claude-sonnet-5-5"},
+ "usd_per_mtok": {}
+}
