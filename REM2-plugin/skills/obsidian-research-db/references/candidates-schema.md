@@ -50,7 +50,7 @@ Fill `reason` and `key_numbers` from what was actually read. Mark the source hon
 
 - Venue: keep only ASCII letters and digits: `IEEE Robot. Autom. Lett.` → `IEEERobotAutomLett`.
 - Title: delete `\ / : * ? " < > |` and `# ^ [ ]` (wikilinks to names containing them do not resolve); replace `—` and `–` with `-`.
-- Cut the end of the title so the whole name stays under ~150 characters. Every note and image name is `DB_` + this name + a suffix, and the longest one must fit the Windows 259-character path limit together with the vault folder path.
+- Cut the end of the title so the whole name stays under ~150 characters.
 - Example: `2023_ICRA_Design of a Multimodal Fingertip Sensor for Dynamic Manipulation.pdf`
 
 Python sketch:

@@ -321,8 +321,6 @@ def main():
         write_base(tracks)
     added, linked = update_canvas(with_cover, tracks, by_id)
     print(f"notes {len(papers)}, covers {len(with_cover)}, canvas +{added} cards +{linked} edges")
-    longest = max(len(p.relative_to(ROOT).as_posix()) for p in ROOT.rglob("*"))
-    print(f"Windows path budget: keep the vault folder path <= {258 - longest} chars (longest inner path {longest})")
     if manual:
         print("PDF 있으나 대표 그림 없음 (후보 없음 또는 hw 비어 있음, 수동 크롭 필요):", *manual, sep="\n  ")
     if broken:  # everything else is written; a non-zero exit marks the run as incomplete

@@ -15,20 +15,6 @@ The bundled `scripts/build_db.py` builds the default described in SKILL.md. Each
 - When the grouping follows a field such as `year`, derive each paper's key from that field while writing the entries.
 - Regrouping a vault that already has a canvas: placed cards stay in their old groups and the Base keeps the old track views. Delete `00_Map.canvas` (hand layout and edge labels are lost, so ask first) and an uncustomised `00_Database.base`, then re-run; or move the cards by hand.
 
-## Labels and language
-
-The Korean UI strings are in the vault copy of `build_db.py`:
-
-| Where | Strings |
-|---|---|
-| `HAS_PDF` | status written when the PDF is present (`다운로드 완료`) |
-| `auto_block()` | `트랙`, the callout titles `넣은 이유 · 핵심 수치` and `그림 후보: …`, `이유`, `수치` |
-| `read_note()` | the memo heading `## 메모` of new notes |
-| `write_base()` | view names `그림 갤러리`, `트랙 <key>: …`, `전체 목록`, and the `names` display-name map |
-| `main()` | the `PDF 있으나 대표 그림 없음` line and the `열 수 없는 PDF` line |
-
-The Base is written once, and its gallery filters compare `status` with the `HAS_PDF` text. Change `HAS_PDF` before the first run; after it, also change the filter strings in `00_Database.base`, or delete an uncustomised Base and re-run. The `status` values in the JSON (`대기`, `접근 불가`) are free text. Translate the vault's `00_Guide.md` as well when its readers need another language.
-
 ## Extra fields per paper
 
 Add the key to each entry in `00_candidates.json`, then in the vault copy:
@@ -37,12 +23,6 @@ Add the key to each entry in `00_candidates.json`, then in the vault copy:
 - In the note body: add a line in `auto_block()`.
 - On the cards: add `note.<key>` to a card view's `order` in `00_Database.base`, or in `write_base()` before the first run.
 
-## Switching outputs off
-
-- No Base: delete the two lines `if not BASE.exists():` / `write_base(tracks)` in `main()`. Deleting `00_Database.base` alone does not last, because the script writes it again whenever it is missing.
-- No canvas: replace `added, linked = update_canvas(with_cover, tracks, by_id)` with `added = linked = 0`.
-- Notes only: both of the above.
-
 ## Other card pictures
 
 | Wanted on the card | How |
@@ -50,7 +30,6 @@ Add the key to each entry in `00_candidates.json`, then in the vault copy:
 | Device or prototype photo, system overview | Default; pick from the auto candidates with `hw` |
 | A result plot or another vector figure | Not extracted automatically; crop it by hand as `_c7` or higher (`references/figures.md`) |
 | The first page | Hand crop of page 0 with `clip=page.rect` |
-| No picture | `hw: []` in each note after the first run, or, for the whole vault, `fm["hw"] = []` instead of `fm["hw"] = sorted(cands)[:2]` in the vault copy. The canvas takes only papers with a cover; to place every paper, call `update_canvas(papers, tracks, by_id)` instead of `update_canvas(with_cover, tracks, by_id)` |
 
 ## Inside an existing vault
 
@@ -60,7 +39,7 @@ Obsidian resolves the canvas `file` paths and the Base `file.inFolder()` filter 
 2. In `main()`: `path = NOTES / f"{db_name(p)}.md"`, so notes are still written below the script's folder.
 3. In `write_base()`: `'file.inFolder("<sub>/detail")'` (or the same filter in an existing `00_Database.base`).
 
-Run the script from `<sub>`. The path budget it prints then applies to the full path of `<sub>`. A canvas built before the change holds the old paths; delete its file cards and re-run.
+Run the script from `<sub>`. A canvas built before the change holds the old paths; delete its file cards and re-run.
 
 Copy the template without `.obsidian/` (the host vault's own settings apply), check that Bases and Canvas are enabled in the host vault (Settings → Core plugins), and rewrite the guide's "이 폴더 자체가 Obsidian vault다" paragraph and its "Base가 비어 있음" row.
 

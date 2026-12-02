@@ -19,7 +19,7 @@
       "id": 2,
       "eval_name": "settled-request-builds-without-interview",
       "prompt": "D:\\Papers의 PDF로 C:\\Vaults\\TactileDB에 새 vault 만들어줘. 내 석사 논문 선행 연구용이고, 트랙은 C 제안 방식, B 기존 방식의 한계, A 기존 촉각 센서 순서야. 나머지는 전부 기본값으로.",
-      "expected_output": "Agent asks no interview questions; it states the plan in a few lines and builds: copies assets/template (including .obsidian/) and build_db.py into C:\\Vaults\\TactileDB, writes the three tracks in the given order, writes one entry per PDF with rule-conforming filenames, copies the PDFs into the vault under those names and leaves the originals in D:\\Papers, runs build_db.py, reports the summary line and the Windows path budget, fills the 이 DB의 결정 사항 table in 00_Guide.md, and tells the user to open C:\\Vaults\\TactileDB itself as a vault",
+      "expected_output": "Agent asks no interview questions; it states the plan in a few lines and builds: copies assets/template (including .obsidian/) and build_db.py into C:\\Vaults\\TactileDB, writes the three tracks in the given order, writes one entry per PDF with rule-conforming filenames, copies the PDFs into the vault under those names and leaves the originals in D:\\Papers, runs build_db.py, reports the summary line, fills the 이 DB의 결정 사항 table in 00_Guide.md, and tells the user to open C:\\Vaults\\TactileDB itself as a vault",
       "files": []
     },
     {
